@@ -26,6 +26,8 @@ jobs:
     timeout-minutes: 10
     continue-on-error: true
     env:
+      RUSTUP_HOME: /usr/local/rustup
+      CARGO_HOME: /usr/local/cargo
       CULTIST_REV: 3d5311e8f78ff95a8b112b36c92eb7d92bb290b3
 
     steps:

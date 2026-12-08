@@ -35,6 +35,9 @@ jobs:
     if: ${{ github.event_name == 'pull_request' || github.repository == 'teamleaderleo/glaeda' }}
     runs-on: {group: ent-cygnus, labels: [cygnus]}  # hardened Kata ARC fleet
     container: harbor.unsigned.gg/platform/ci-rust-runner:v0.1.14@sha256:d73d3748c0f22e7386109d12b01ccdf7282b0f529aab2c629b4e5ed558d42bc1
+    env:
+      RUSTUP_HOME: /usr/local/rustup
+      CARGO_HOME: /usr/local/cargo
     timeout-minutes: 5
     outputs:
       rust: ${{ steps.scope.outputs.rust }}
@@ -110,6 +113,9 @@ jobs:
     if: ${{ needs.changes.outputs.go == 'true' }}
     runs-on: {group: ent-cygnus, labels: [cygnus]}  # hardened Kata ARC fleet
     container: harbor.unsigned.gg/platform/ci-rust-runner:v0.1.14@sha256:d73d3748c0f22e7386109d12b01ccdf7282b0f529aab2c629b4e5ed558d42bc1
+    env:
+      RUSTUP_HOME: /usr/local/rustup
+      CARGO_HOME: /usr/local/cargo
     timeout-minutes: 15
 
     steps:
@@ -142,6 +148,9 @@ jobs:
     if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: {group: ent-cygnus, labels: [cygnus]}  # hardened Kata ARC fleet
     container: harbor.unsigned.gg/platform/ci-rust-runner:v0.1.14@sha256:d73d3748c0f22e7386109d12b01ccdf7282b0f529aab2c629b4e5ed558d42bc1
+    env:
+      RUSTUP_HOME: /usr/local/rustup
+      CARGO_HOME: /usr/local/cargo
     timeout-minutes: 15
 
     steps:
@@ -409,6 +418,9 @@ jobs:
     if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: {group: ent-cygnus, labels: [cygnus]}  # hardened Kata ARC fleet
     container: harbor.unsigned.gg/platform/ci-rust-runner:v0.1.14@sha256:d73d3748c0f22e7386109d12b01ccdf7282b0f529aab2c629b4e5ed558d42bc1
+    env:
+      RUSTUP_HOME: /usr/local/rustup
+      CARGO_HOME: /usr/local/cargo
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -445,6 +457,8 @@ jobs:
     # binary's link bigger. The environment, not ~/.cargo/config.toml: local_install_build_execution's tests refuse
     # an ambient cargo config, as a real install would.
     env:
+      RUSTUP_HOME: /usr/local/rustup
+      CARGO_HOME: /usr/local/cargo
       CARGO_PROFILE_DEV_DEBUG: "0"
       CARGO_PROFILE_TEST_DEBUG: "0"
 
@@ -526,6 +540,8 @@ jobs:
     # binary's link bigger. The environment, not ~/.cargo/config.toml: local_install_build_execution's tests refuse
     # an ambient cargo config, as a real install would.
     env:
+      RUSTUP_HOME: /usr/local/rustup
+      CARGO_HOME: /usr/local/cargo
       CARGO_PROFILE_DEV_DEBUG: "0"
       CARGO_PROFILE_TEST_DEBUG: "0"
 
@@ -578,6 +594,9 @@ jobs:
     if: ${{ needs.changes.outputs.rust == 'true' }}
     runs-on: {group: ent-cygnus, labels: [cygnus]}  # hardened Kata ARC fleet
     container: harbor.unsigned.gg/platform/ci-rust-runner:v0.1.14@sha256:d73d3748c0f22e7386109d12b01ccdf7282b0f529aab2c629b4e5ed558d42bc1
+    env:
+      RUSTUP_HOME: /usr/local/rustup
+      CARGO_HOME: /usr/local/cargo
     timeout-minutes: 15
 
     steps:
@@ -719,6 +738,9 @@ jobs:
     if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.fleet_cas == 'true' }}
     runs-on: {group: ent-cygnus, labels: [cygnus]}  # hardened Kata ARC fleet
     container: harbor.unsigned.gg/platform/ci-rust-runner:v0.1.14@sha256:d73d3748c0f22e7386109d12b01ccdf7282b0f529aab2c629b4e5ed558d42bc1
+    env:
+      RUSTUP_HOME: /usr/local/rustup
+      CARGO_HOME: /usr/local/cargo
     timeout-minutes: 30
     steps:
       - name: Check out repository
@@ -783,6 +805,9 @@ jobs:
     needs: [changes, go, scripts, runner-tests, lint, test, cli, fleet-cas-build]
     runs-on: {group: ent-cygnus, labels: [cygnus]}  # hardened Kata ARC fleet
     container: harbor.unsigned.gg/platform/ci-rust-runner:v0.1.14@sha256:d73d3748c0f22e7386109d12b01ccdf7282b0f529aab2c629b4e5ed558d42bc1
+    env:
+      RUSTUP_HOME: /usr/local/rustup
+      CARGO_HOME: /usr/local/cargo
     timeout-minutes: 5
     steps:
       - name: Require every Verify job
