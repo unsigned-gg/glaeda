@@ -84,8 +84,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: |
-            ~/.cargo/git
-            ~/.cargo/registry
+            ${{ env.CARGO_HOME }}/git
+            ${{ env.CARGO_HOME }}/registry
             target
           key: developer-loop-base-${{ runner.os }}-${{ runner.arch }}-rust-1.97.1-${{ github.sha }}
 
@@ -98,8 +98,8 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: |
-            ~/.cargo/git
-            ~/.cargo/registry
+            ${{ env.CARGO_HOME }}/git
+            ${{ env.CARGO_HOME }}/registry
             target
           key: developer-loop-base-${{ runner.os }}-${{ runner.arch }}-rust-1.97.1-${{ github.sha }}
 
