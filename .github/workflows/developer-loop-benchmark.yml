@@ -36,6 +36,7 @@ jobs:
         run: >-
           rustup toolchain install 1.97.1
           --profile minimal
+          --component clippy,rustfmt
           --no-self-update
 
       - name: Validate benchmark contract
@@ -77,6 +78,7 @@ jobs:
         run: >-
           rustup toolchain install 1.97.1
           --profile minimal
+          --component clippy,rustfmt
           --no-self-update
 
       - name: Restore exact base generation

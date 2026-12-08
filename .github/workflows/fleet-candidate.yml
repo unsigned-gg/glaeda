@@ -32,7 +32,7 @@ jobs:
           persist-credentials: false
           show-progress: false
       - name: Install pinned Rust
-        run: rustup toolchain install 1.97.1 --profile minimal --no-self-update
+        run: rustup toolchain install 1.97.1 --profile minimal --component clippy,rustfmt --no-self-update
       - name: Test bundle verification
         run: python3 scripts/test-fleet-bundle.py
       - name: Build exact-source candidate
@@ -64,7 +64,7 @@ jobs:
           persist-credentials: false
           show-progress: false
       - name: Install pinned Rust
-        run: rustup toolchain install 1.97.1 --profile minimal --no-self-update
+        run: rustup toolchain install 1.97.1 --profile minimal --component clippy,rustfmt --no-self-update
       - name: Test bundle verification
         run: python3 scripts/test-fleet-bundle.py
       - name: Build exact-source candidate

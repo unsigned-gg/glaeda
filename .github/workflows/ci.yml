@@ -750,7 +750,7 @@ jobs:
           persist-credentials: false
           show-progress: false
       - name: Install pinned Rust
-        run: rustup toolchain install 1.97.1 --profile minimal --no-self-update
+        run: rustup toolchain install 1.97.1 --profile minimal --component clippy,rustfmt --no-self-update
       - name: Build and verify fleet-CAS candidate
         env:
           TARGET: x86_64-unknown-linux-gnu
@@ -781,7 +781,7 @@ jobs:
           persist-credentials: false
           show-progress: false
       - name: Install pinned Rust
-        run: rustup toolchain install 1.97.1 --profile minimal --no-self-update
+        run: rustup toolchain install 1.97.1 --profile minimal --component clippy,rustfmt --no-self-update
       - name: Build and verify fleet-CAS candidate
         env:
           TARGET: aarch64-apple-darwin
