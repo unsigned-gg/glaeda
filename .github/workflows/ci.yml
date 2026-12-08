@@ -34,7 +34,7 @@ jobs:
   changes:
     if: ${{ github.event_name == 'pull_request' || github.repository == 'teamleaderleo/glaeda' }}
     runs-on: {group: ent-cygnus, labels: [cygnus]}  # hardened Kata ARC fleet
-    container: harbor.unsigned.gg/platform/ci-core-runner:v1.2.1@sha256:d2179526c70b006381f3cab47b38cf29c0f258da075821252b6b0e429a8ba966
+    container: harbor.unsigned.gg/platform/ci-core-runner:v1.2.2@sha256:a9860ea8e9bf3a160f724b3524e4909d6b2630d5793935931e8d515c33b0cd0a
     env:
       RUSTUP_HOME: /usr/local/rustup
       CARGO_HOME: /usr/local/cargo
@@ -112,7 +112,7 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.go == 'true' }}
     runs-on: {group: ent-cygnus, labels: [cygnus]}  # hardened Kata ARC fleet
-    container: harbor.unsigned.gg/platform/ci-core-runner:v1.2.1@sha256:d2179526c70b006381f3cab47b38cf29c0f258da075821252b6b0e429a8ba966
+    container: harbor.unsigned.gg/platform/ci-core-runner:v1.2.2@sha256:a9860ea8e9bf3a160f724b3524e4909d6b2630d5793935931e8d515c33b0cd0a
     env:
       RUSTUP_HOME: /usr/local/rustup
       CARGO_HOME: /usr/local/cargo
@@ -147,7 +147,7 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: {group: ent-cygnus, labels: [cygnus]}  # hardened Kata ARC fleet
-    container: harbor.unsigned.gg/platform/ci-core-runner:v1.2.1@sha256:d2179526c70b006381f3cab47b38cf29c0f258da075821252b6b0e429a8ba966
+    container: harbor.unsigned.gg/platform/ci-core-runner:v1.2.2@sha256:a9860ea8e9bf3a160f724b3524e4909d6b2630d5793935931e8d515c33b0cd0a
     env:
       RUSTUP_HOME: /usr/local/rustup
       CARGO_HOME: /usr/local/cargo
@@ -419,7 +419,7 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: {group: ent-cygnus, labels: [cygnus]}  # hardened Kata ARC fleet
-    container: harbor.unsigned.gg/platform/ci-core-runner:v1.2.1@sha256:d2179526c70b006381f3cab47b38cf29c0f258da075821252b6b0e429a8ba966
+    container: harbor.unsigned.gg/platform/ci-core-runner:v1.2.2@sha256:a9860ea8e9bf3a160f724b3524e4909d6b2630d5793935931e8d515c33b0cd0a
     env:
       RUSTUP_HOME: /usr/local/rustup
       CARGO_HOME: /usr/local/cargo
@@ -455,7 +455,7 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.rust == 'true' }}
     runs-on: {group: ent-cygnus, labels: [cygnus]}  # hardened Kata ARC fleet
-    container: harbor.unsigned.gg/platform/ci-core-runner:v1.2.1@sha256:d2179526c70b006381f3cab47b38cf29c0f258da075821252b6b0e429a8ba966
+    container: harbor.unsigned.gg/platform/ci-core-runner:v1.2.2@sha256:a9860ea8e9bf3a160f724b3524e4909d6b2630d5793935931e8d515c33b0cd0a
     timeout-minutes: 15
     # Line tables are for local debugging; in CI they only make the target dir, every cache restore and each test
     # binary's link bigger. The environment, not ~/.cargo/config.toml: local_install_build_execution's tests refuse
@@ -538,7 +538,7 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.rust == 'true' }}
     runs-on: {group: ent-cygnus, labels: [cygnus]}  # hardened Kata ARC fleet
-    container: harbor.unsigned.gg/platform/ci-core-runner:v1.2.1@sha256:d2179526c70b006381f3cab47b38cf29c0f258da075821252b6b0e429a8ba966
+    container: harbor.unsigned.gg/platform/ci-core-runner:v1.2.2@sha256:a9860ea8e9bf3a160f724b3524e4909d6b2630d5793935931e8d515c33b0cd0a
     timeout-minutes: 15
     # Line tables are for local debugging; in CI they only make the target dir, every cache restore and each test
     # binary's link bigger. The environment, not ~/.cargo/config.toml: local_install_build_execution's tests refuse
@@ -600,7 +600,7 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.rust == 'true' }}
     runs-on: {group: ent-cygnus, labels: [cygnus]}  # hardened Kata ARC fleet
-    container: harbor.unsigned.gg/platform/ci-core-runner:v1.2.1@sha256:d2179526c70b006381f3cab47b38cf29c0f258da075821252b6b0e429a8ba966
+    container: harbor.unsigned.gg/platform/ci-core-runner:v1.2.2@sha256:a9860ea8e9bf3a160f724b3524e4909d6b2630d5793935931e8d515c33b0cd0a
     env:
       RUSTUP_HOME: /usr/local/rustup
       CARGO_HOME: /usr/local/cargo
@@ -744,7 +744,7 @@ jobs:
     needs: changes
     if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.fleet_cas == 'true' }}
     runs-on: {group: ent-cygnus, labels: [cygnus]}  # hardened Kata ARC fleet
-    container: harbor.unsigned.gg/platform/ci-core-runner:v1.2.1@sha256:d2179526c70b006381f3cab47b38cf29c0f258da075821252b6b0e429a8ba966
+    container: harbor.unsigned.gg/platform/ci-core-runner:v1.2.2@sha256:a9860ea8e9bf3a160f724b3524e4909d6b2630d5793935931e8d515c33b0cd0a
     env:
       RUSTUP_HOME: /usr/local/rustup
       CARGO_HOME: /usr/local/cargo
@@ -811,7 +811,7 @@ jobs:
     if: ${{ always() && (github.event_name == 'pull_request' || github.repository == 'teamleaderleo/glaeda') }}
     needs: [changes, go, scripts, runner-tests, lint, test, cli, fleet-cas-build]
     runs-on: {group: ent-cygnus, labels: [cygnus]}  # hardened Kata ARC fleet
-    container: harbor.unsigned.gg/platform/ci-core-runner:v1.2.1@sha256:d2179526c70b006381f3cab47b38cf29c0f258da075821252b6b0e429a8ba966
+    container: harbor.unsigned.gg/platform/ci-core-runner:v1.2.2@sha256:a9860ea8e9bf3a160f724b3524e4909d6b2630d5793935931e8d515c33b0cd0a
     env:
       RUSTUP_HOME: /usr/local/rustup
       CARGO_HOME: /usr/local/cargo

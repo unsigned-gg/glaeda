@@ -6197,11 +6197,13 @@ class JobTelemetryTest(unittest.TestCase):
     def test_trim_renames_and_leaves_no_temp_file(self) -> None:
         log = self.dir / "Logs" / "jobs.jsonl"
         self.hook.append_job_record({"n": 0}, log)
-        before = log.stat().st_ino
-        with mock.patch.object(self.hook, "JOB_LOG_MAX_BYTES", 2048):
-            for n in range(1, 80):
-                self.hook.append_job_record({"n": n, "pad": "x" * 40}, log)
-        self.assertNotEqual(log.stat().st_ino, before, "the trim replaces the file, never truncates it")
+        # Keep the original inode allocated across repeated trims; ext4 may otherwise reuse it.
+        with log.open("rb") as original:
+            before = os.fstat(original.fileno()).st_ino
+            with mock.patch.object(self.hook, "JOB_LOG_MAX_BYTES", 2048):
+                for n in range(1, 80):
+                    self.hook.append_job_record({"n": n, "pad": "x" * 40}, log)
+            self.assertNotEqual(log.stat().st_ino, before, "the trim replaces the file, never truncates it")
         self.assertEqual([p.name for p in log.parent.iterdir()], [log.name])
         self.assertEqual(json.loads(log.read_text().splitlines()[-1])["n"], 79)
 

@@ -21,7 +21,7 @@ jobs:
   candidate:
     name: candidate (x86_64-unknown-linux-gnu)
     runs-on: {group: ent-cygnus, labels: [cygnus]}  # hardened Kata ARC fleet
-    container: harbor.unsigned.gg/platform/ci-core-runner:v1.2.1@sha256:d2179526c70b006381f3cab47b38cf29c0f258da075821252b6b0e429a8ba966
+    container: harbor.unsigned.gg/platform/ci-core-runner:v1.2.2@sha256:a9860ea8e9bf3a160f724b3524e4909d6b2630d5793935931e8d515c33b0cd0a
     env:
       RUSTUP_HOME: /usr/local/rustup
       CARGO_HOME: /usr/local/cargo
