@@ -10,6 +10,8 @@ import subprocess
 import tempfile
 import time
 import unittest
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -19,6 +21,21 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "benchmark-hot-state-fanout"
 NAMESPACE = runpy.run_path(str(SCRIPT), run_name="hot_state_fanout_test")
 FAKE_PROGRAM_DIGEST = f"sha256:{'a' * 64}"
+
+
+@contextmanager
+def fixture_toolchain_home(root: Path) -> Iterator[Path]:
+    home = root / "home"
+    cargo_bin = home / ".cargo" / "bin"
+    cargo_bin.mkdir(parents=True)
+    for name in ("cargo", "rustc", "rustup"):
+        program = cargo_bin / name
+        program.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        program.chmod(0o755)
+    with mock.patch.object(
+        NAMESPACE["pwd"], "getpwuid", return_value=SimpleNamespace(pw_dir=str(home))
+    ):
+        yield home
 
 
 def valid_benchmark_receipt(jobs: int = 4) -> dict[str, object]:
@@ -768,7 +785,7 @@ class HotStateFanoutTests(unittest.TestCase):
                 "RUSTFLAGS": "--cfg foreign",
                 "RUSTUP_TOOLCHAIN": "foreign",
             },
-        ):
+        ), fixture_toolchain_home(Path(directory)):
             environment = closed_environment(4, Path(directory) / "tmp")
         for variable in (
             "CARGO_TARGET_DIR",
@@ -780,6 +797,17 @@ class HotStateFanoutTests(unittest.TestCase):
         self.assertEqual(environment["CARGO_BUILD_JOBS"], "4")
         self.assertEqual(environment["CARGO_INCREMENTAL"], "1")
         self.assertEqual(environment["CARGO_NET_OFFLINE"], "true")
+
+    def test_closed_environment_refuses_missing_toolchain_front_door(self) -> None:
+        closed_environment = NAMESPACE["closed_environment"]
+        for name in ("cargo", "rustc", "rustup"):
+            with self.subTest(program=name), tempfile.TemporaryDirectory() as directory:
+                with fixture_toolchain_home(Path(directory)) as home:
+                    (home / ".cargo" / "bin" / name).unlink()
+                    with self.assertRaisesRegex(
+                        NAMESPACE["ExperimentError"], "front door is unavailable"
+                    ):
+                        closed_environment(2, Path(directory) / "tmp")
 
     def test_ambient_cargo_configuration_refuses(self) -> None:
         validate = NAMESPACE["validate_cargo_config_absence"]
@@ -906,7 +934,7 @@ class HotStateFanoutTests(unittest.TestCase):
         start_task = NAMESPACE["start_task"]
         wait_for_tasks = NAMESPACE["wait_for_tasks"]
         available = tuple(sorted(os.sched_getaffinity(0)))
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory() as directory, fixture_toolchain_home(Path(directory)):
             root = Path(directory)
             task = start_task(
                 "task-01",
@@ -927,7 +955,7 @@ class HotStateFanoutTests(unittest.TestCase):
         start_task = NAMESPACE["start_task"]
         wait_for_tasks = NAMESPACE["wait_for_tasks"]
         available = tuple(sorted(os.sched_getaffinity(0)))
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory() as directory, fixture_toolchain_home(Path(directory)):
             root = Path(directory)
             previous_umask = os.umask(0o002)
             try:

@@ -43,7 +43,11 @@ jobs:
           trap 'rc=$?; [ "$rc" -eq 0 ] || sleep 1; exit "$rc"' EXIT
           python3 scripts/fleet_bundle.py build \
             --source "$(git rev-parse HEAD)" --target "$CANDIDATE_TARGET" \
-            --output target/fleet-bundles > "$RUNNER_TEMP/fleet-candidate.json"
+            --output target/fleet-bundles > "$RUNNER_TEMP/fleet-candidate.json" || {
+              rc=$?
+              cat "$RUNNER_TEMP/fleet-candidate.json" || true
+              exit "$rc"
+            }
           cat "$RUNNER_TEMP/fleet-candidate.json" >> "$GITHUB_STEP_SUMMARY"
           cp "$RUNNER_TEMP/fleet-candidate.json" target/fleet-bundles/receipt.json
       - name: Upload candidate and receipt
