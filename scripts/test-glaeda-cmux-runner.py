@@ -3141,10 +3141,26 @@ class GateTest(unittest.TestCase):
     def test_registered_fleet_waiter_is_seen_without_a_kernel_wait_channel(self) -> None:
         waiters = Path(str(self.lock) + ".waiters")
         waiters.mkdir()
-        (waiters / "4242-refresh-build-1").touch()
+        marker = waiters / "4242-refresh-build-1"
+        marker.touch()
+        now = 2_000_000_000.0
+        os.utime(marker, (now - 1, now - 1))
         with mock.patch.object(hook, "_lock_processes", return_value=([], "")), \
-                mock.patch.object(hook, "pid_alive", return_value=True):
+                mock.patch.object(hook, "pid_alive", return_value=True), \
+                mock.patch.object(hook.time, "time", return_value=now):
             self.assertEqual(hook.lock_waiters(os.fspath(self.lock), set()), [4242])
+
+    def test_future_refresh_waiter_marker_is_refused(self) -> None:
+        waiters = Path(str(self.lock) + ".waiters")
+        waiters.mkdir()
+        marker = waiters / "4242-refresh-build-1"
+        marker.touch()
+        now = 2_000_000_000.0
+        os.utime(marker, (now + 60, now + 60))
+        with mock.patch.object(hook, "_lock_processes", return_value=([], "")), \
+                mock.patch.object(hook, "pid_alive", return_value=True), \
+                mock.patch.object(hook.time, "time", return_value=now):
+            self.assertEqual(hook.lock_waiters(os.fspath(self.lock), set()), [])
 
     def test_waiter_markers_ignore_dead_stale_own_and_symlink_entries(self) -> None:
         waiters = Path(str(self.lock) + ".waiters")

@@ -48,21 +48,19 @@ class LinkerBenchmarkTests(unittest.TestCase):
         self.assertNotIn("REVIEW_FAKE_SECRET", environment)
 
     def test_encoded_flags_force_each_linker_arm(self) -> None:
-        clang = Path("/usr/bin/clang").resolve(strict=True)
-        self.assertEqual(
-            MODULE.encoded_rustflags("gnu"),
-            f"-Clinker={clang}\x1f-Clink-arg=-fuse-ld=bfd",
-        )
-        self.assertEqual(
-            MODULE.encoded_rustflags("lld"),
-            f"-Clinker={clang}\x1f-Clink-arg=-fuse-ld=lld",
-        )
-        self.assertEqual(
-            MODULE.encoded_rustflags("mold"),
-            f"-Clinker={clang}\x1f-Clink-arg=-fuse-ld=mold",
-        )
-        with self.assertRaises(MODULE.BenchmarkError):
-            MODULE.encoded_rustflags("other")
+        with tempfile.TemporaryDirectory() as temporary:
+            clang = Path(temporary).resolve() / "clang"
+            clang.touch()
+            for linker, driver in (("gnu", "bfd"), ("lld", "lld"), ("mold", "mold")):
+                self.assertEqual(
+                    MODULE.encoded_rustflags(linker, clang),
+                    f"-Clinker={clang}\x1f-Clink-arg=-fuse-ld={driver}",
+                )
+            with self.assertRaises(MODULE.BenchmarkError):
+                MODULE.encoded_rustflags("other", clang)
+            clang.unlink()
+            with self.assertRaises(FileNotFoundError):
+                MODULE.encoded_rustflags("gnu", clang)
 
     def test_summary_uses_nearest_rank_p90(self) -> None:
         self.assertEqual(
@@ -112,6 +110,9 @@ class LinkerBenchmarkTests(unittest.TestCase):
             },
             clear=False,
         ):
+            clang = Path(temporary) / "clang"
+            clang.touch()
+            capabilities.paths["clang"] = clang
             environment = MODULE.worker_environment(
                 Path("/source"), Path("/target"), "gnu", capabilities
             )

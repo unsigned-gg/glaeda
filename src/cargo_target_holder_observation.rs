@@ -983,6 +983,53 @@ mod tests {
     }
 
     #[test]
+    fn incomplete_holder_coverage_does_not_refuse_reclaim() {
+        use crate::cargo_target_observation::{CargoTargetState, observe_cargo_target};
+        use crate::cargo_target_reclaim::{
+            CargoTargetReclaimDecision, CargoTargetReclaimPolicy,
+            MIN_CARGO_TARGET_RECLAIM_IDLE_SECONDS, plan_cargo_target_reclaim,
+        };
+
+        let fixture = Fixture::new();
+        let target = fixture.target();
+        fs::write(
+            target.join(".rustc_info.json"),
+            br#"{"rustc_fingerprint":1}"#,
+        )
+        .expect("write Cargo marker");
+        fs::create_dir(fixture.proc_root.join("789")).expect("create incomplete process");
+        let observation = observe_cargo_target(&fixture.checkout).expect("observe target");
+        let holders = observe_cargo_target_holders_at(&fixture.checkout, &fixture.proc_root)
+            .expect("observe controlled incomplete evidence");
+        let CargoTargetState::Present {
+            latest_modified, ..
+        } = observation.state()
+        else {
+            panic!("target must be present");
+        };
+        let policy = CargoTargetReclaimPolicy::new(MIN_CARGO_TARGET_RECLAIM_IDLE_SECONDS)
+            .expect("reviewed policy");
+        let plan = plan_cargo_target_reclaim(
+            &observation,
+            &holders,
+            policy,
+            latest_modified.seconds() + MIN_CARGO_TARGET_RECLAIM_IDLE_SECONDS,
+        )
+        .expect("reclaim plan");
+        let CargoTargetReclaimDecision::Eligible {
+            holder_evidence, ..
+        } = plan.decision()
+        else {
+            panic!(
+                "incomplete holder coverage must not refuse: {:?}",
+                plan.decision()
+            );
+        };
+        assert!(holder_evidence.process_entries_incomplete() > 0);
+        assert!(!holder_evidence.universal_absence_proven());
+    }
+
+    #[test]
     fn bounded_proc_reader_refuses_before_accepting_excess() {
         let fixture = Fixture::new();
         let path = fixture.root.join("oversized-proc-file");
