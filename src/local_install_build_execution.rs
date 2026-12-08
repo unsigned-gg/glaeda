@@ -778,6 +778,7 @@ mod tests {
     use std::cell::{Cell, RefCell};
     use std::collections::VecDeque;
     use std::fs;
+    use std::os::unix::fs::DirBuilderExt as _;
     use std::os::unix::fs::PermissionsExt as _;
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicU64, Ordering};
@@ -808,13 +809,21 @@ mod tests {
     impl Fixture {
         fn new(label: &str) -> Self {
             let sequence = NEXT_ROOT.fetch_add(1, Ordering::Relaxed);
-            let root = std::env::current_dir()
-                .expect("current test checkout")
-                .join("target/glaeda-build-execution-tests")
-                .join(format!(
-                    "glaeda-build-execution-{label}-{}-{sequence}",
-                    std::process::id()
-                ));
+            let checkout = std::env::current_dir().expect("current test checkout");
+            // The checkout's own .cargo/config.toml must not enter the isolated build's lineage.
+            // CI supplies RUNNER_TEMP outside the checkout with trusted runner-owned ancestry.
+            let parent = std::env::var_os("RUNNER_TEMP")
+                .map(PathBuf::from)
+                .unwrap_or_else(|| checkout.parent().expect("checkout parent").to_path_buf());
+            assert!(parent.is_absolute(), "absolute fixture parent");
+            let root = parent.join(format!(
+                "glaeda-build-execution-{label}-{}-{sequence}",
+                std::process::id()
+            ));
+            fs::DirBuilder::new()
+                .mode(0o700)
+                .create(&root)
+                .expect("fresh private fixture root");
             let source = root.join("source");
             let build = root.join("build");
             let tools = root.join("tools");
@@ -828,6 +837,7 @@ mod tests {
                 set_mode(&path, 0o700);
             }
             fs::create_dir(&tools).expect("tool root");
+            set_mode(&tools, 0o700);
             let cargo = tools.join("cargo");
             let rustc = tools.join("rustc");
             let rustdoc = tools.join("rustdoc");
@@ -1081,6 +1091,37 @@ mod tests {
         let public = serde_json::to_string(&receipt).expect("receipt JSON");
         assert!(!public.contains(fixture.root.to_string_lossy().as_ref()));
         assert!(!public.contains("Cargo.toml"));
+    }
+
+    #[test]
+    fn inherited_cargo_configuration_refuses_before_build_execution() {
+        let fixture = Fixture::new("inherited-cargo-config");
+        let config_directory = fixture.root.join(".cargo");
+        fs::create_dir(&config_directory).expect("ancestor Cargo directory");
+        let config_path = config_directory.join("config.toml");
+        fs::write(&config_path, b"[build]\njobs = 2\n").expect("ancestor Cargo configuration");
+        set_mode(&config_path, 0o644);
+        let executor = ScriptedExecutor::new(&fixture, 1, BuildBehavior::Succeed);
+        let receipt = execute_local_install_build(
+            &fixture.plan(),
+            LocalInstallPlatform::Linux,
+            &fixture.context(),
+            4,
+            &ProjectCheckoutObserver::new("/usr/bin/git").expect("observer"),
+            &executor,
+        )
+        .expect("execution receipt");
+
+        assert_eq!(
+            receipt.outcome(),
+            LocalInstallBuildExecutionOutcome::Refused
+        );
+        assert_eq!(
+            receipt.cargo_config_preflight().blocking_codes(),
+            [crate::local_install_cargo_config_preflight::LocalInstallCargoConfigBlockingCode::LineageConfigPresent]
+        );
+        assert_eq!(executor.working_calls.get(), 0);
+        assert!(receipt.evidence().is_none());
     }
 
     #[test]

@@ -39,6 +39,8 @@ jobs:
         env:
           CANDIDATE_TARGET: x86_64-unknown-linux-gnu
         run: |
+          exec 2>&1
+          trap 'rc=$?; [ "$rc" -eq 0 ] || sleep 1; exit "$rc"' EXIT
           python3 scripts/fleet_bundle.py build \
             --source "$(git rev-parse HEAD)" --target "$CANDIDATE_TARGET" \
             --output target/fleet-bundles > "$RUNNER_TEMP/fleet-candidate.json"

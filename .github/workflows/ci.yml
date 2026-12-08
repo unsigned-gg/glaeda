@@ -169,6 +169,8 @@ jobs:
 
       - name: Validate and test scripts
         run: |
+          exec 2>&1
+          trap 'rc=$?; [ "$rc" -eq 0 ] || sleep 1; exit "$rc"' EXIT
           python3 - <<'PY'
           from pathlib import Path
 
@@ -442,6 +444,8 @@ jobs:
 
       - name: Run runner and hook tests (shard ${{ matrix.shard }} of 4)
         run: |
+          exec 2>&1
+          trap 'rc=$?; [ "$rc" -eq 0 ] || sleep 1; exit "$rc"' EXIT
           python3 scripts/unittest-shard scripts/test-glaeda-cmux-runner.py ${{ matrix.shard }} 4
           test -z "$(git status --porcelain=v1 --untracked-files=all)"
 
@@ -574,7 +578,10 @@ jobs:
             verify-cargo-test-${{ runner.os }}-${{ runner.arch }}-rust-1.97.1-
 
       - name: Run tests
-        run: setsid --wait cargo test --locked --all-targets --all-features
+        run: |
+          exec 2>&1
+          trap 'rc=$?; [ "$rc" -eq 0 ] || sleep 1; exit "$rc"' EXIT
+          setsid --wait cargo test --locked --all-targets --all-features
 
       - name: Save cargo build cache
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
