@@ -46,7 +46,7 @@ jobs:
 
       - name: Run fresh hosted workload
         run: |
-          scripts/benchmark-developer-loop --output /tmp/fresh-hosted.json
+          setsid --wait scripts/benchmark-developer-loop --output /tmp/fresh-hosted.json
           cat /tmp/fresh-hosted.json
           cp /tmp/fresh-hosted.json "$GITHUB_STEP_SUMMARY"
 
@@ -91,7 +91,7 @@ jobs:
 
       - name: Materialize exact unedited base on cache miss
         if: ${{ steps.base-cache.outputs.cache-hit != 'true' }}
-        run: scripts/benchmark-developer-loop --output /tmp/base-prime.json
+        run: setsid --wait scripts/benchmark-developer-loop --output /tmp/base-prime.json
 
       - name: Save exact unedited base on cache miss
         if: ${{ steps.base-cache.outputs.cache-hit != 'true' }}
@@ -111,7 +111,7 @@ jobs:
 
       - name: Run cache-prepared hosted workload
         run: |
-          scripts/benchmark-developer-loop --output /tmp/prepared-hosted.json
+          setsid --wait scripts/benchmark-developer-loop --output /tmp/prepared-hosted.json
           cat /tmp/prepared-hosted.json
           cp /tmp/prepared-hosted.json "$GITHUB_STEP_SUMMARY"
 

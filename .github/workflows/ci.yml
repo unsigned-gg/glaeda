@@ -574,7 +574,7 @@ jobs:
             verify-cargo-test-${{ runner.os }}-${{ runner.arch }}-rust-1.97.1-
 
       - name: Run tests
-        run: cargo test --locked --all-targets --all-features
+        run: setsid --wait cargo test --locked --all-targets --all-features
 
       - name: Save cargo build cache
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
