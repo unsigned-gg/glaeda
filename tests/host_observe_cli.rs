@@ -8,13 +8,18 @@ const BINARY: &str = env!("CARGO_BIN_EXE_glaeda-host-observe");
 #[test]
 fn live_json_observation_is_typed_and_path_private() {
     if !live_host_surface_is_available() {
+        assert_unavailable_surface_is_refused("json");
         return;
     }
     let output = Command::new(BINARY)
         .args(["--output", "json", "--port", "3000", "--port", "8080"])
         .output()
         .expect("run Linux host observer");
-    assert!(output.status.success());
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     assert!(output.stderr.is_empty());
     let report: serde_json::Value = serde_json::from_slice(&output.stdout).expect("JSON report");
     assert_eq!(report["document_type"], "glaeda-linux-host-observation");
@@ -69,13 +74,18 @@ fn live_json_observation_is_typed_and_path_private() {
 #[test]
 fn human_output_is_derived_from_the_same_bounded_report() {
     if !live_host_surface_is_available() {
+        assert_unavailable_surface_is_refused("human");
         return;
     }
     let output = Command::new(BINARY)
         .args(["--output", "human", "--port", "3000"])
         .output()
         .expect("run Linux host observer");
-    assert!(output.status.success());
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     assert!(output.stderr.is_empty());
     let stdout = String::from_utf8(output.stdout).expect("UTF-8 output");
     assert!(stdout.contains("authority=observation_only"));
@@ -113,5 +123,43 @@ fn invalid_port_fails_before_host_observation() {
 }
 
 fn live_host_surface_is_available() -> bool {
-    Path::new("/sys/devices/system/cpu/online").is_file()
+    [
+        "/proc/stat",
+        "/proc/loadavg",
+        "/proc/meminfo",
+        "/proc/pressure/cpu",
+        "/proc/pressure/memory",
+        "/proc/pressure/io",
+        "/proc/net/tcp",
+        "/proc/net/tcp6",
+        "/sys/devices/system/cpu/online",
+        "/sys/devices/system/cpu/nohz_full",
+        "/sys/devices/system/cpu/isolated",
+    ]
+    .iter()
+    .all(|path| Path::new(path).is_file())
+}
+
+fn assert_unavailable_surface_is_refused(format: &str) {
+    let output = Command::new(BINARY)
+        .args(["--output", format])
+        .output()
+        .expect("observe unavailable kernel surface");
+    assert_eq!(output.status.code(), Some(2));
+    assert!(output.stdout.is_empty());
+    let stderr = String::from_utf8(output.stderr).expect("UTF-8 error");
+    if format == "json" {
+        let report: serde_json::Value = serde_json::from_str(&stderr).expect("typed error");
+        assert_eq!(
+            report["document_type"],
+            "glaeda-linux-host-observation-error"
+        );
+        assert_eq!(report["error"]["code"], "host_observation_unavailable");
+        assert_eq!(report["authority"], "observation_only");
+    } else {
+        assert!(stderr.contains("code=host_observation_unavailable"));
+    }
+    for private_shape in ["/home/", "/proc/", "/sys/"] {
+        assert!(!stderr.contains(private_shape));
+    }
 }

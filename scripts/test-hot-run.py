@@ -18,6 +18,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 
@@ -31,7 +32,57 @@ def load_hot_run() -> dict[str, object]:
     return runpy.run_path(str(HOT_RUN_MODULE), run_name="hot_run_test")
 
 
+def user_systemd_manager_available() -> bool:
+    systemctl = shutil.which("systemctl")
+    if not systemctl or not shutil.which("systemd-run"):
+        return False
+    environment = {"LANG": "C", "LC_ALL": "C"}
+    for name in ("HOME", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS"):
+        if name in os.environ:
+            environment[name] = os.environ[name]
+    try:
+        result = subprocess.run(
+            [systemctl, "--user", "show", "--property=Version", "--value"],
+            env=environment,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=3,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return result.returncode == 0
+
+
 class HotRunTests(unittest.TestCase):
+    def test_user_manager_probe_accepts_a_reachable_manager(self) -> None:
+        with mock.patch.object(shutil, "which", side_effect=lambda name: f"/usr/bin/{name}"), \
+                mock.patch.dict(os.environ, {"REVIEW_FAKE_SECRET": "must-not-cross"}), \
+                mock.patch.object(subprocess, "run", return_value=SimpleNamespace(returncode=0)) as run:
+            self.assertTrue(user_systemd_manager_available())
+        self.assertEqual(run.call_args.args[0], [
+            "/usr/bin/systemctl", "--user", "show", "--property=Version", "--value",
+        ])
+        self.assertNotIn("REVIEW_FAKE_SECRET", run.call_args.kwargs["env"])
+        self.assertEqual(run.call_args.kwargs["timeout"], 3)
+
+    def test_user_manager_probe_refuses_missing_or_unreachable_manager(self) -> None:
+        with mock.patch.object(shutil, "which", return_value=None), \
+                mock.patch.object(subprocess, "run") as run:
+            self.assertFalse(user_systemd_manager_available())
+            run.assert_not_called()
+        with mock.patch.object(shutil, "which", side_effect=lambda name: f"/usr/bin/{name}"), \
+                mock.patch.object(subprocess, "run", return_value=SimpleNamespace(returncode=1)):
+            self.assertFalse(user_systemd_manager_available())
+
+    def test_user_manager_probe_refuses_timeout_or_execution_error(self) -> None:
+        for error in (subprocess.TimeoutExpired("systemctl", 3), OSError("unavailable")):
+            with self.subTest(error=type(error).__name__), \
+                    mock.patch.object(shutil, "which", side_effect=lambda name: f"/usr/bin/{name}"), \
+                    mock.patch.object(subprocess, "run", side_effect=error):
+                self.assertFalse(user_systemd_manager_available())
+
     def test_front_door_fast_path_avoids_python_and_preserves_context(self) -> None:
         environment = os.environ.copy()
         environment["PYTHONHOME"] = "/definitely-absent-glaeda-python-home"
@@ -3225,6 +3276,8 @@ class HotRunTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("systemd-run"), "systemd-run is unavailable")
     def test_heavy_profile_preserves_status_and_is_recorded(self) -> None:
+        if not user_systemd_manager_available():
+            self.skipTest("physical scope check requires a reachable user systemd manager")
         with tempfile.TemporaryDirectory() as directory:
             measurement = Path(directory) / "measurement.json"
             result = subprocess.run(
@@ -3266,6 +3319,8 @@ class HotRunTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("systemd-run"), "systemd-run is unavailable")
     def test_background_profile_applies_cpu_weight_and_is_recorded(self) -> None:
+        if not user_systemd_manager_available():
+            self.skipTest("physical scope check requires a reachable user systemd manager")
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             observation = root / "cpu-weight.txt"

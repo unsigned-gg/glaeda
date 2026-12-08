@@ -1225,6 +1225,25 @@ mod tests {
     }
 
     #[test]
+    fn missing_pressure_interfaces_fail_closed() {
+        for name in ["cpu", "memory", "io"] {
+            let fixture = Fixture::new();
+            fs::remove_file(fixture.path().join("pressure").join(name))
+                .expect("remove unavailable pressure interface");
+            let executor = ScriptedExecutor::successful("", "");
+            let error = observe_fixture(&fixture, &[3000], 1000, &executor)
+                .expect_err("missing pressure must not become zero pressure");
+            assert_eq!(
+                error.kind,
+                LinuxHostObservationErrorKind::ObservationUnavailable
+            );
+            assert_eq!(error.code, "host_observation_unavailable");
+            assert!(executor.commands.borrow().is_empty());
+            assert!(!serde_json::to_string(&error).unwrap().contains("/"));
+        }
+    }
+
+    #[test]
     fn requests_and_kernel_data_fail_closed() {
         let fixture = Fixture::new();
         let executor = ScriptedExecutor::successful("", "");
