@@ -91,7 +91,7 @@ let the gate hold the line.
 | `cache_inventory` | `all` | binary | 5 |
 | `cargo_target_holder_observation` | `target_os="linux"` | binary | 4 |
 | `cargo_target_observation` | `target_os="linux"` | binary | 7 |
-| `cargo_target_reclaim` | `target_os="linux"` | binary | 2 |
+| `cargo_target_reclaim` | `target_os="linux"` | binary | 3 |
 | `cmux_product_transport_adapter` | `all` | none | 0 |
 | `cmux_workload_verification_adapter` | `all` | library | 1 |
 | `compute_execution_request` | `all` | binary | 2 |

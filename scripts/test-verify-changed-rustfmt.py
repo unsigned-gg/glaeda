@@ -99,6 +99,24 @@ class ChangedRustfmtTests(unittest.TestCase):
         temporary, root, _git = self.fixture()
         with temporary:
             rustfmt = MODULE["capability"]("rustfmt")
+            rustup = shutil.which("rustup")
+            if rustup:
+                # Exercise the concrete formatter with run_rustfmt's deliberately empty environment.
+                environment = {
+                    name: os.environ[name]
+                    for name in ("HOME", "RUSTUP_HOME")
+                    if name in os.environ
+                }
+                selected = subprocess.run(
+                    [rustup, "which", "rustfmt"],
+                    cwd=ROOT,
+                    env=environment,
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    check=True,
+                )
+                rustfmt = Path(os.fsdecode(selected.stdout).strip()).resolve(strict=True)
             formatted = Path("src/changed.rs")
             self.assertEqual(MODULE["run_rustfmt"](root, rustfmt, (formatted,)), 0)
             (root / formatted).write_text("pub fn broken( {\n", encoding="utf-8")
