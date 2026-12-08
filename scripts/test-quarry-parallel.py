@@ -12,9 +12,11 @@ import json
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import owned_linux_task as task  # noqa: E402
 from owned_linux_task import Refusal, execute, execute_capturing, execute_capturing_split  # noqa: E402
 from quarry_parallel_impl import (  # noqa: E402
     MAX_RECEIPT_BYTES,
@@ -68,6 +70,39 @@ def sample_raw(commit="a" * 40):
 
 
 class CaptureTests(unittest.TestCase):
+    def setUp(self):
+        # These commands create no systemd unit; test capture mechanics with an
+        # explicit absent-unit observation instead of requiring a user manager.
+        self.unit_absent = self.enterContext(
+            mock.patch.object(task, "unit_absent", return_value=True)
+        )
+
+    def test_unknown_unit_state_refuses_success_for_every_capture_mode(self):
+        self.unit_absent.return_value = False
+        for operation, extra in (
+            (execute, {}),
+            (execute_capturing, {"max_bytes": 64}),
+            (execute_capturing_split, {"max_bytes": 64}),
+        ):
+            with self.subTest(operation=operation.__name__):
+                self.unit_absent.reset_mock()
+                with mock.patch.object(task, "stop_unit") as stop:
+                    result = operation(
+                        ["/bin/echo", "hello"],
+                        unit="quarry-parallel-test-absent.service",
+                        deadline_seconds=30,
+                        label="capture-test",
+                        **extra,
+                    )
+                self.assertEqual(result[:2], ("cleanup_incomplete", 0))
+                self.assertFalse(result[3])
+                self.assertEqual(result[4], 6)
+                self.assertEqual(
+                    self.unit_absent.call_args_list,
+                    [mock.call("quarry-parallel-test-absent.service")] * 2,
+                )
+                stop.assert_called_once_with("quarry-parallel-test-absent.service")
+
     def test_execute_still_returns_its_exact_tuple(self):
         terminal, code, elapsed, settled, out_bytes, digest = execute(
             ["/bin/echo", "hello"],
